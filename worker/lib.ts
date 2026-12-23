@@ -75,3 +75,17 @@ export function json(data: unknown, status = 200, setCookies: string[] = []): Re
 export function methodNotAllowed(): Response {
   return json({ error: "method_not_allowed" }, 405);
 }
+
+// Hevy profile photos are served from CloudFront. Anything else is refused, so the
+// avatar route cannot be used to fetch arbitrary URLs.
+export function safeImageUrl(raw: string): URL | null {
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== "https:" || u.username || u.password || u.port) return null;
+    const host = u.hostname.toLowerCase();
+    const ok = host.endsWith(".cloudfront.net") || host === "hevyapp.com" || host.endsWith(".hevyapp.com") || host === "hevy.com" || host.endsWith(".hevy.com");
+    return ok ? u : null;
+  } catch {
+    return null;
+  }
+}

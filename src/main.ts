@@ -3,6 +3,7 @@ import { HevyClient, SignedOutError, getSession, logout, type UserInfo, type Wor
 import { el, renderReview } from "./render";
 import { computeFacts, normalize, type PeriodKind } from "./review/facts";
 import { buildReview, type Review, type Unit } from "./review/review";
+import { cardFileName, download, loadAvatar, renderCardPng, shareOrDownload } from "./share";
 
 const app = document.getElementById("app")!;
 
@@ -84,12 +85,83 @@ function showReviews(container: HTMLElement, reviews: Record<PeriodKind, Review>
     return [k, b] as const;
   });
   tabs.append(...buttons.map(([, b]) => b));
+  const share = sharePanel(() => reviews[current], Boolean(avatar));
   const draw = () => {
     for (const [k, b] of buttons) b.setAttribute("aria-selected", String(k === current));
     view.replaceChildren(renderReview(reviews[current], avatar));
+    share.refresh();
   };
-  container.replaceChildren(tabs, view);
+  container.replaceChildren(tabs, view, share.node);
   draw();
+}
+
+// Share as PNG. The image is rendered ahead of the tap, because iOS only opens the
+// share sheet when navigator.share() runs right inside the user's tap.
+function sharePanel(currentReview: () => Review, hasPhoto: boolean) {
+  const cache = new Map<string, Promise<Blob>>();
+  const anon = el("input", { type: "checkbox", id: "share-anon" });
+  const shareBtn = el("button", { type: "button", className: "button" }, "Share as image");
+  const saveBtn = el("button", { type: "button", className: "link" }, "Download PNG");
+  const status = el("p", { className: "muted small", role: "status" });
+  const preview = el("img", { className: "share__preview", alt: "Preview of the shareable review image" });
+  let ready: Blob | null = null;
+  let previewUrl = "";
+
+  const key = () => `${currentReview().period}|${anon.checked}`;
+  const blobFor = (): Promise<Blob> => {
+    const k = key();
+    let p = cache.get(k);
+    if (!p) {
+      const r = currentReview();
+      p = loadAvatar(hasPhoto).then((img) => renderCardPng(r, { avatar: img, anonymous: anon.checked }));
+      p.catch(() => cache.delete(k));
+      cache.set(k, p);
+    }
+    return p;
+  };
+
+  const refresh = () => {
+    ready = null;
+    const k = key();
+    blobFor().then(
+      (b) => {
+        if (k !== key()) return;
+        ready = b;
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = URL.createObjectURL(b);
+        preview.src = previewUrl;
+      },
+      (err) => {
+        console.error(err);
+        status.textContent = "HR's printer jammed. The image could not be created on this device.";
+      },
+    );
+  };
+
+  shareBtn.addEventListener("click", async () => {
+    status.textContent = "";
+    const r = currentReview();
+    const blob = ready ?? (await blobFor());
+    const result = await shareOrDownload(blob, r);
+    if (result === "downloaded") status.textContent = `Saved ${cardFileName(r)}. HR recommends posting it somewhere your manager will see it.`;
+  });
+  saveBtn.addEventListener("click", async () => {
+    const r = currentReview();
+    download(ready ?? (await blobFor()), cardFileName(r));
+  });
+  anon.addEventListener("change", refresh);
+
+  const node = el(
+    "section",
+    { className: "share" },
+    el("h3", {}, "Share your review"),
+    el("p", { className: "muted small" }, "A PNG of this review for your story, group chat or actual manager. Made on your device; nothing is uploaded."),
+    el("label", { className: "share__anon", htmlFor: "share-anon" }, anon, " Hide my name and photo"),
+    el("div", { className: "share__actions" }, shareBtn, saveBtn),
+    status,
+    el("details", { className: "share__details" }, el("summary", {}, "Preview image"), preview),
+  );
+  return { node, refresh };
 }
 
 async function start(): Promise<void> {

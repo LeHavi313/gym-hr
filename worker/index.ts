@@ -15,6 +15,7 @@ import {
   json,
   methodNotAllowed,
   parseCookies,
+  safeImageUrl,
   randomToken,
   redirect,
   timingSafeEqual,
@@ -26,12 +27,12 @@ export interface Env {
   HEVY_CLIENT_SECRET: string;
 }
 
-
-
 // Refresh token lifetime is not documented; keep the cookie for 90 days.
 const REFRESH_MAX_AGE = 90 * 24 * 3600;
 // Treat the access token as expired a minute early.
 const ACCESS_SKEW = 60;
+const AVATAR_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+const AVATAR_MAX_BYTES = 2_000_000;
 
 interface TokenResponse {
   access_token: string;
@@ -61,6 +62,8 @@ export default {
         return request.method === "POST" ? session(request, env) : methodNotAllowed();
       case "/api/logout":
         return request.method === "POST" ? logout() : methodNotAllowed();
+      case "/api/avatar":
+        return request.method === "GET" ? avatar(request) : methodNotAllowed();
     }
     if (url.pathname.startsWith("/api/")) return json({ error: "not_found" }, 404);
     return env.ASSETS.fetch(request);
@@ -123,6 +126,37 @@ async function session(request: Request, env: Env): Promise<Response> {
 
   const exp = now + tokens.expires_in - ACCESS_SKEW;
   return json({ access_token: tokens.access_token, expires_at: exp, user }, 200, tokenCookies(tokens, now));
+}
+
+// Serves the signed-in user's own Hevy photo from our origin, so the share card's
+// canvas is not tainted by a cross-origin image. Only the URL Hevy gave us at
+// sign-in (stored in the user cookie) is fetched, and only from Hevy's image hosts.
+async function avatar(request: Request): Promise<Response> {
+  const cookies = parseCookies(request.headers.get("Cookie"));
+  const user = decodeJson<SessionUser>(cookies[USER_COOKIE]);
+  const src = user?.profile_pic ? safeImageUrl(user.profile_pic) : null;
+  if (!src) return json({ error: "no_avatar" }, 404);
+  try {
+    const res = await fetch(src, { headers: { Accept: "image/*" }, redirect: "manual" });
+    const type = (res.headers.get("Content-Type") ?? "").split(";")[0]!.trim().toLowerCase();
+    if (!res.ok || !AVATAR_TYPES.has(type)) {
+      console.log(`avatar failed: HTTP ${res.status} ${type || "no type"} from ${src.hostname}`);
+      return json({ error: "no_avatar" }, 404);
+    }
+    const body = await res.arrayBuffer();
+    if (body.byteLength > AVATAR_MAX_BYTES) return json({ error: "no_avatar" }, 404);
+    return new Response(body, {
+      headers: {
+        "Content-Type": type,
+        "Cache-Control": "private, max-age=86400",
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "default-src 'none'",
+      },
+    });
+  } catch (err) {
+    console.log(`avatar failed: ${(err as Error).name} from ${src.hostname}`);
+    return json({ error: "no_avatar" }, 404);
+  }
 }
 
 function logout(): Response {

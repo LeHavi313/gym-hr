@@ -27,12 +27,13 @@
       <ul>
         <li>Your workouts are fetched by your own browser directly from Hevy and processed on your device. They are not sent to or stored on any Gym HR server.</li>
         <li>A small Cloudflare Worker exchanges the sign-in code for access tokens. The tokens, your Hevy user id, username and profile picture URL are kept only in secure, HttpOnly cookies in your browser. The Worker has no database and keeps no copy.</li>
+        <li>To put your profile picture on the share image, the Worker fetches it from Hevy's image server and passes it straight to your browser. It is not stored on our side; your browser may cache it for a day.</li>
         <li>Cloudflare, the host, processes requests to run the site and may keep standard request logs under its own policy. No other third party receives your data. There are no ads, no analytics trackers and no AI models.</li>
         <li>Your data is never sold, shared, combined with other users' data or used to train AI.</li>
       </ul>
 
       <h2>Sharing</h2>
-      <p>If you download or share an image of your review, that is your choice and goes through your device's own share or download feature. Gym HR does not publish anything for you.</p>
+      <p>The share image is drawn on your device and is never uploaded by Gym HR. If you download or share it, that is your choice and goes through your device's own share or download feature. You can hide your username and photo on the image first. Gym HR does not publish anything for you.</p>
 
       <h2>Disconnecting</h2>
       <p>Click <strong>Sign out</strong> to delete the cookies that hold your tokens and profile from this browser. You can also remove Gym HR's access from your Hevy account at any time. Since Gym HR stores nothing on a server, there is nothing else to delete.</p>

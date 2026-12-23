@@ -185,3 +185,45 @@ describe("/api/logout and fallthrough", () => {
     expect((await call("/api/nope")).status).toBe(404);
   });
 });
+
+describe("/api/avatar", () => {
+  const userCookie = (pic: string) => ({ "__Host-ghr_user": encodeJson({ id: "u-1", username: "jane", profile_pic: pic }) });
+  const PIC = "https://d2l9nsnmtah87f.cloudfront.net/profile-images/jane.jpg";
+
+  function mockImage(type = "image/jpeg", status = 200) {
+    const spy = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) =>
+      new Response(new Uint8Array([1, 2, 3]), { status, headers: { "Content-Type": type } }),
+    );
+    vi.stubGlobal("fetch", spy);
+    return spy;
+  }
+
+  it("proxies the user's own Hevy photo from the same origin", async () => {
+    const spy = mockImage();
+    const res = await call("/api/avatar", { cookies: userCookie(PIC) });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toBe("image/jpeg");
+    expect(res.headers.get("Cache-Control")).toContain("private");
+    expect(new Uint8Array(await res.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
+    expect(String(spy.mock.calls[0]![0])).toBe(PIC);
+  });
+
+  it("refuses hosts that are not Hevy's", async () => {
+    for (const pic of ["https://evil.example.com/a.jpg", "http://d2l9nsnmtah87f.cloudfront.net/a.jpg", "https://cloudfront.net.evil.com/a.jpg", "https://x.cloudfront.net:8443/a.jpg", "javascript:alert(1)", ""]) {
+      const spy = mockImage();
+      const res = await call("/api/avatar", { cookies: userCookie(pic) });
+      expect(res.status, pic).toBe(404);
+      expect(spy).not.toHaveBeenCalled();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("refuses non-image responses and signed-out requests", async () => {
+    mockImage("text/html");
+    expect((await call("/api/avatar", { cookies: userCookie(PIC) })).status).toBe(404);
+    mockImage("image/png", 403);
+    expect((await call("/api/avatar", { cookies: userCookie(PIC) })).status).toBe(404);
+    expect((await call("/api/avatar")).status).toBe(404);
+    expect((await call("/api/avatar", { method: "POST", cookies: userCookie(PIC) })).status).toBe(405);
+  });
+});

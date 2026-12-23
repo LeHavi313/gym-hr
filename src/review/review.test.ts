@@ -1,51 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { computeFacts, normalize, type ApiTemplate, type ApiWorkout } from "./facts";
 import { buildReview, type Review, type Unit } from "./review";
+import { DAY, NOW, TEMPLATES, randomHistory, workout, type Ex } from "./testdata";
 
-const DAY = 86_400_000;
-const NOW = Date.parse("2026-12-24T12:00:00Z");
 const USER = { id: "5c3a9b8e-1f2d-4e6a-9b7c-0d1e2f3a4b5c", username: "jane_lifts" };
-
-const TEMPLATES: ApiTemplate[] = [
-  { id: "BENCH", title: "Bench Press (Barbell)", type: "weight_reps", primary_muscle_group: "chest" },
-  { id: "SQUAT", title: "Squat (Barbell)", type: "weight_reps", primary_muscle_group: "quadriceps" },
-  { id: "ROW", title: "Bent Over Row (Barbell)", type: "weight_reps", primary_muscle_group: "upper_back" },
-  { id: "CURL", title: "Bicep Curl (Dumbbell)", type: "weight_reps", primary_muscle_group: "biceps" },
-  { id: "PRESS", title: "Overhead Press (Barbell)", type: "weight_reps", primary_muscle_group: "shoulders" },
-  { id: "PLANK", title: "Plank", type: "duration", primary_muscle_group: "abdominals" },
-  { id: "PULLUP", title: "Pull Up", type: "bodyweight_reps", primary_muscle_group: "lats" },
-  { id: "ASSIST", title: "Pull Up (Assisted)", type: "bodyweight_assisted_reps", primary_muscle_group: "lats" },
-  { id: "RUN", title: "Running", type: "distance_duration", primary_muscle_group: "cardio" },
-];
-
-type Ex = [id: string, sets: number, kg: number, reps: number, extra?: { warmup?: number; seconds?: number; meters?: number; kind?: string }];
-
-let seq = 0;
-function workout(daysAgo: number, exercises: Ex[], opts: { minutes?: number; title?: string; hour?: number } = {}): ApiWorkout {
-  const startDate = new Date(NOW - daysAgo * DAY);
-  if (opts.hour !== undefined) startDate.setUTCHours(opts.hour, 0, 0, 0);
-  const start = startDate.getTime();
-  return {
-    id: `w${++seq}`,
-    title: opts.title ?? "Push Day",
-    start_time: new Date(start).toISOString(),
-    end_time: new Date(start + (opts.minutes ?? 60) * 60_000).toISOString(),
-    exercises: exercises.map(([id, n, kg, reps, extra]) => ({
-      title: TEMPLATES.find((t) => t.id === id)?.title ?? id,
-      exercise_template_id: id,
-      sets: [
-        ...Array.from({ length: extra?.warmup ?? 0 }, () => ({ type: "warmup", weight_kg: kg / 2, reps })),
-        ...Array.from({ length: n }, () => ({
-          type: extra?.kind ?? "normal",
-          weight_kg: kg || null,
-          reps: reps || null,
-          duration_seconds: extra?.seconds ?? null,
-          distance_meters: extra?.meters ?? null,
-        })),
-      ],
-    })),
-  };
-}
 
 function review(ws: ApiWorkout[], period: "week" | "month" = "week", unit: Unit = "kg", now = NOW, templates = TEMPLATES): Review {
   return buildReview({ facts: computeFacts(normalize(ws, templates), period, now), unit, user: USER });
@@ -218,34 +176,9 @@ describe("variety and determinism", () => {
 });
 
 describe("randomized sweep: no account shape breaks the review", () => {
-  // Small deterministic PRNG so failures are reproducible.
-  function rng(seed: number) {
-    return () => {
-      seed = (seed + 0x6d2b79f5) | 0;
-      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
   it("400 random histories x 2 periods x 2 units", () => {
-    const ids = TEMPLATES.map((t) => t.id).concat(["CUSTOM1"]);
     for (let s = 1; s <= 400; s++) {
-      const r = rng(s);
-      const n = Math.floor(r() ** 2 * 120);
-      const span = 1 + Math.floor(r() * 400);
-      const ws: ApiWorkout[] = Array.from({ length: n }, () =>
-        workout(
-          r() * span,
-          Array.from({ length: 1 + Math.floor(r() * 5) }, () => [
-            ids[Math.floor(r() * ids.length)]!,
-            Math.floor(r() * 6),
-            r() < 0.2 ? 0 : Math.round(r() * 200),
-            r() < 0.1 ? 0 : Math.floor(r() * 20),
-            { warmup: Math.floor(r() * 2), seconds: r() < 0.3 ? Math.floor(r() * 600) : undefined, kind: ["normal", "failure", "dropset", "normal"][Math.floor(r() * 4)] },
-          ] as Ex),
-          { minutes: r() < 0.1 ? 0 : Math.floor(r() * 200), title: r() < 0.5 ? "Morning Workout" : "Legs", hour: Math.floor(r() * 24) },
-        ),
-      );
+      const ws = randomHistory(s);
       for (const period of ["week", "month"] as const) {
         for (const unit of ["kg", "lb"] as const) {
           try {
