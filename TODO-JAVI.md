@@ -48,6 +48,17 @@ Local copy DONE 12/23/2026: the secret was rotated and written from the clipboar
   4. Tell Claude it is done.
 - Optionally also save the secret in your password manager.
 
-## 5. Later, after phase 1 (Claude will tell you): apply for integration review
-The app works for up to 10 Hevy accounts without review. Judges and friends will go over that, and Hevy says review takes 5-7 days.
-On the app page in developers.hevy.com/apps, click **Apply for review**. Claude will write every answer for you in this file before then (name, email, two-sentence description, demo URL, privacy policy URL, the **Include my app in Hevy Labs** box, and the **I am not building a clone** box).
+## 5. Apply for integration review (NOW, about 3 min)
+Removes the 10-account limit. Hevy says it takes 5-7 days.
+1. Open https://developers.hevy.com/apps, click **Gym HR (companion for Hevy)**, then **Apply for review to remove the limits**.
+2. Fill in the fields, copying each value:
+   - **Your name**: `Javier Gimenez`
+   - **Your email**: `jgimenezvidal@gmail.com`
+   - **Describe your application in two short sentences**:
+     `Gym HR turns your real Hevy training into a deadpan corporate performance review: a weekly 1:1, KPI tables, ratings per muscle group and blunt manager comments. It is read-only, runs in your browser, stores nothing on a server and uses no AI.`
+   - **Link to something that demonstrates your project**: `https://gym-hr.lehavi313.workers.dev`
+   - **Terms of Service URL**: leave empty
+   - **Privacy Policy URL**: `https://gym-hr.lehavi313.workers.dev/privacy`
+   - Tick **Include my app in Hevy Labs**
+   - Tick **I am not building a clone of Hevy or a competing product**
+3. Submit, and send Claude a screenshot of the app page afterwards.
