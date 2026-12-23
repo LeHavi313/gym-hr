@@ -48,7 +48,10 @@ Local copy DONE 12/23/2026: the secret was rotated and written from the clipboar
   4. Tell Claude it is done.
 - Optionally also save the secret in your password manager.
 
-## 5. Apply for integration review (NOW, about 3 min)
+## 5. Apply for integration review: DONE 12/24/2026 (status "In review")
+
+<details><summary>Answers used</summary>
+
 Removes the 10-account limit. Hevy says it takes 5-7 days.
 1. Open https://developers.hevy.com/apps, click **Gym HR (companion for Hevy)**, then **Apply for review to remove the limits**.
 2. Fill in the fields, copying each value:
@@ -62,3 +65,7 @@ Removes the 10-account limit. Hevy says it takes 5-7 days.
    - Tick **Include my app in Hevy Labs**
    - Tick **I am not building a clone of Hevy or a competing product**
 3. Submit, and send Claude a screenshot of the app page afterwards.
+</details>
+
+## 6. Watch for Hevy's review email (no action until it arrives)
+Hevy replies from `developers@hevyapp.com` within 5-7 days (expected by about 12/31/2026). Check spam too. When it arrives, paste or screenshot it to Claude: it is an approval, questions, or feedback.

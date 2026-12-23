@@ -1,6 +1,6 @@
 # PROGRESS - funny (Funniest Idea entry)
 
-Last updated: 12/23/2026. Current phase: **1 Skeleton done 12/24/2026** (live login verified with Javi's account). Next: TODO-JAVI step 5 (review), then **2 Core feature**. Javi chose to stay on Opus for phase 1 (12/23/2026).
+Last updated: 12/23/2026. Current phase: **1 Skeleton done 12/24/2026** (live login verified with Javi's account). Integration review submitted 12/24/2026 ("In review"). Next: **2 Core feature**. Javi chose to stay on Opus for phase 1 (12/23/2026).
 
 ## Concept: Gym HR (working name)
 Your body's HR department, a companion app for Hevy. It turns your real Hevy training into a deadpan corporate **performance review**, written in templates and plain code, with no AI.
@@ -80,11 +80,11 @@ Redirect URIs: `https://gym-hr.lehavi313.workers.dev/callback` and `http://local
 - Tests: 16 Vitest checks on the Worker (login, callback state and errors, session refresh and rotation, logout). `npm run check`.
 - Local and live smoke tests pass (pages, /login redirect, signed-out 401, forged callback rejected).
 - [x] Javi logged in on the live URL 12/24/2026: @javigimenezz, avatar, 471 workouts, kg. Worker logs clean (0 errors). His account is a good heavy-data test case; judges' empty accounts are the other extreme.
-- [ ] Apply for integration review (TODO-JAVI step 5).
+- [x] Integration review applied 12/24/2026, status "In review", 1 of 10 accounts connected. Hevy says they test every app themselves within 5-7 days: **ship the phase 2 review to the live URL as early as possible** so reviewers see the real feature, not the stub.
 
 ## Next
 1. Javi's phase-1 steps are all done (12/23/2026). Only TODO-JAVI step 5 (apply for review) remains, after the first deploy. Claude pushes the secret to Cloudflare itself from `.dev.vars`.
-2. After the login test: TODO-JAVI step 5 (apply for review), then phase 2.
+2. Phase 2: review engine (pure functions plus Vitest) on real data, Weekly 1:1 and Monthly Review, deployed early because Hevy reviewers test the live app. Save one real-shaped exercise_templates sample to ../fixtures if needed (synthetic, no personal data).
 
 ## Open questions
 - Final app name (working name "Gym HR"; check it is not someone's trademark before phase 4).
