@@ -1,6 +1,6 @@
 # PROGRESS - funny (Funniest Idea entry)
 
-Last updated: 12/23/2026. Current phase: **1 Skeleton done 12/24/2026** (live login verified with Javi's account). Integration review submitted 12/24/2026 ("In review"). Next: **2 Core feature**. Javi chose to stay on Opus for phase 1 (12/23/2026).
+Last updated: 12/24/2026. Current phase: **2 Core feature done 12/24/2026** (Javi opened his live review: "seems pretty good"). Next: **3 Polish**. Hevy integration review in progress since 12/24/2026.
 
 ## Concept: Gym HR (working name)
 Your body's HR department, a companion app for Hevy. It turns your real Hevy training into a deadpan corporate **performance review**, written in templates and plain code, with no AI.
@@ -82,9 +82,25 @@ Redirect URIs: `https://gym-hr.lehavi313.workers.dev/callback` and `http://local
 - [x] Javi logged in on the live URL 12/24/2026: @javigimenezz, avatar, 471 workouts, kg. Worker logs clean (0 errors). His account is a good heavy-data test case; judges' empty accounts are the other extreme.
 - [x] Integration review applied 12/24/2026, status "In review", 1 of 10 accounts connected. Hevy says they test every app themselves within 5-7 days: **ship the phase 2 review to the live URL as early as possible** so reviewers see the real feature, not the stub.
 
-## Next
-1. Javi's phase-1 steps are all done (12/23/2026). Only TODO-JAVI step 5 (apply for review) remains, after the first deploy. Claude pushes the secret to Cloudflare itself from `.dev.vars`.
-2. Phase 2: review engine (pure functions plus Vitest) on real data, Weekly 1:1 and Monthly Review, deployed early because Hevy reviewers test the live app. Save one real-shaped exercise_templates sample to ../fixtures if needed (synthetic, no personal data).
+## Phase 2 log (12/24/2026)
+- Live with Javi's data (471 workouts, kg). He has not sent screenshots or load time yet: ask once in phase 3, don't block on it.
+- Code:
+  - `src/review/facts.ts`: pure normalize (API to Workout, sorted, junk-safe) and `computeFacts(all, "week"|"month", now)`. Covers attendance, volume, working sets, minutes per set, departments (muscle groups to 7 departments), PRs (heaviest working set, or most reps for rep-only types, vs all history before the period; assisted and cardio skipped), warm-up/failure/drop counts, late/early/weekend sessions, default titles ("Morning Workout"...), week streak, gap before the period, ghosted exercise (5+ sessions, 60+ days unseen).
+  - `src/review/review.ts`: `buildReview` turns facts into the document: employee file and job title ladder, overall stamp, KPI table, department ratings, up to 4 manager comments (scored rules, highest first), Employee of the Week/Month, 3 goals. Variety is seeded by `hash(userId|period|periodIndex)`: stable within a period, changes the next one. Status: onboarding (0 workouts), probation (<5), no_show (none in period), active.
+  - `src/data.ts`: all workout pages (pageSize 10, pool of 6, cap 300 pages) plus all exercise templates (pageSize 100), progress callback.
+  - `src/render.ts` (DOM via textContent only) and `src/main.ts` (Weekly 1:1 / Monthly Review tabs). Styles in `src/style.css`.
+- Baselines: week vs previous 28 days / 4; month vs previous 30 days. Ratings by ratio: >=1.15 exceeds, >=0.85 meets, >=0.5 needs, else PIP.
+- Weights shown in the user's unit (`/v1/user/info` weight_unit, lbs to "lb"). Funny equivalents (office chairs 15 kg, water jugs 19 kg, photocopiers 100 kg) also convert.
+- Tests: 30 pass (`npm run check`), including a seeded random sweep: 400 histories x 2 periods x 2 units, asserting no NaN/undefined/Infinity, at most 4 comments, exactly 3 unique goals, and sentences that end properly. Vitest runs with TZ=UTC.
+
+## Next: phase 3 (Polish), in this order
+1. **Shareable PNG** of the review (the core of Funniest Idea plus Community Choice): render client side, Web Share API with a file on mobile, download fallback, optional "hide my username" toggle. The avatar comes from Hevy's CloudFront and may lack CORS: test it, and fall back to initials if the canvas is tainted. Add a footer line on the image: "gym-hr.lehavi313.workers.dev · not affiliated with Hevy".
+2. **Load time**: measure with Javi's 471 workouts. Cache normalized history in IndexedDB or localStorage on the device and update incrementally with `/v1/workouts/events?since=`. If caching, update the privacy page ("stored only on your device; Sign out clears it") and clear it in logout.
+3. **Empty state for judges**: the onboarding screen plus a clearly labeled **sample review** (fictional employee from synthetic data) so an empty account still sees the joke. Probation state copy check.
+4. **Comment bank**: grow from about 45 lines to 80+ (more variants per rule, new rules such as RPE, supersets, same routine every time, Monday/Friday patterns, exercise count variety). Avoid repeating a phrase between summary and comments.
+5. **Mobile layout pass** at 375 px: KPI table, department rows, stamp. Then a logo and favicon (simple SVG, no Hevy logo), plus OG meta tags for link previews.
+6. Error states: Hevy 429 (no Retry-After: back off and retry), offline, partial page failures.
+Then phase 4 (submission pack) per ../CLAUDE.md.
 
 ## Open questions
 - Final app name (working name "Gym HR"; check it is not someone's trademark before phase 4).
