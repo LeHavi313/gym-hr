@@ -12,5 +12,5 @@ export default defineConfig({
       },
     },
   },
-  test: { environment: "node" },
+  test: { environment: "node", env: { TZ: "UTC" } },
 });
