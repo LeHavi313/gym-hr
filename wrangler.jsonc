@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gym-hr",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/login", "/callback", "/api/*"]
+  },
+  "vars": {
+    // Public OAuth client ID (not a secret). The secret is HEVY_CLIENT_SECRET:
+    // .dev.vars locally, `wrangler secret put` in production.
+    "HEVY_CLIENT_ID": "bf7c5ce7a0aa652730b885e707a2ee58"
+  },
+  "observability": { "enabled": true }
+}

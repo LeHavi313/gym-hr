@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy · Gym HR</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main class="prose">
+      <p class="eyebrow"><a href="/">Gym HR</a></p>
+      <h1>Privacy notice</h1>
+      <p class="muted">Last updated 12/24/2026</p>
+
+      <p>Gym HR is an independent companion app for Hevy. It is not made, sponsored or endorsed by Hevy. It is a personal, non-commercial project.</p>
+
+      <h2>What Gym HR reads</h2>
+      <p>When you connect your Hevy account, you grant three read-only permissions:</p>
+      <ul>
+        <li><strong>Workouts and exercise history</strong> (<code>read-workout</code>): to compute your review.</li>
+        <li><strong>Exercises</strong> (<code>read-exercise</code>): to know which muscle group each exercise trains.</li>
+        <li><strong>Profile</strong> (<code>read-profile</code>): to show weights in your unit (kg or lb).</li>
+      </ul>
+      <p>Hevy also shares your username and profile picture with every connected app. Gym HR does not request body measurements or routines, and it never creates, edits or deletes anything in your Hevy account.</p>
+
+      <h2>Where your data goes</h2>
+      <ul>
+        <li>Your workouts are fetched by your own browser directly from Hevy and processed on your device. They are not sent to or stored on any Gym HR server.</li>
+        <li>A small Cloudflare Worker exchanges the sign-in code for access tokens. The tokens, your Hevy user id, username and profile picture URL are kept only in secure, HttpOnly cookies in your browser. The Worker has no database and keeps no copy.</li>
+        <li>Cloudflare, the host, processes requests to run the site and may keep standard request logs under its own policy. No other third party receives your data. There are no ads, no analytics trackers and no AI models.</li>
+        <li>Your data is never sold, shared, combined with other users' data or used to train AI.</li>
+      </ul>
+
+      <h2>Sharing</h2>
+      <p>If you download or share an image of your review, that is your choice and goes through your device's own share or download feature. Gym HR does not publish anything for you.</p>
+
+      <h2>Disconnecting</h2>
+      <p>Click <strong>Sign out</strong> to delete the cookies that hold your tokens and profile from this browser. You can also remove Gym HR's access from your Hevy account at any time. Since Gym HR stores nothing on a server, there is nothing else to delete.</p>
+
+      <h2>Age</h2>
+      <p>Gym HR is meant for people aged 16 or older, the same as Hevy's developer terms.</p>
+
+      <h2>Contact</h2>
+      <p>Questions or deletion requests: open an issue at <a href="https://github.com/LeHavi313/gym-hr/issues">github.com/LeHavi313/gym-hr/issues</a>. Please do not post personal data in a public issue; say you have a privacy request and we will reply there with a private way to continue.</p>
+    </main>
+    <footer class="footer">
+      <p>Gym HR is an independent companion app for Hevy. It is not made, sponsored or endorsed by Hevy.</p>
+    </footer>
+  </body>
+</html>

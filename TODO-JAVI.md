@@ -1,0 +1,53 @@
+# TODO-JAVI - funny (Gym HR)
+
+Only the steps Claude cannot do. Do them in order. Remaining time is about 8 minutes. Everything here is free.
+Never paste the **client secret** into the chat. Paste it only where step 4 says.
+
+## 1. Personal GitHub account: DONE 12/23/2026
+`LeHavi313` (jgimenezvidal@gmail.com) is active in gh, and this repo's pushes are pinned to it.
+
+## 2. Cloudflare account: DONE 12/23/2026
+Wrangler is logged in to the personal account. workers.dev name: `lehavi313`. App URL: `https://gym-hr.lehavi313.workers.dev`.
+
+## 3. Hevy OAuth app: DONE 12/23/2026, both redirect URIs and the three scopes checked from a screenshot
+
+<details><summary>Original steps</summary>
+
+1. Open https://developers.hevy.com/apps and log in with **your own** Hevy account.
+2. Click **Create an app**. Fill in the form **Create an OAuth app**:
+   - **Application name**: `Gym HR (companion for Hevy)`
+   - **Redirect URIs**: put the first value in the first box, then click the add button for the second:
+     - `https://gym-hr.lehavi313.workers.dev/callback`
+     - `http://localhost:8787/callback`
+   - **Scopes**: tick exactly these three and nothing else:
+     - **Read workouts and exercise history** (`read-workout`)
+     - **Read exercises and pinned notes** (`read-exercise`)
+     - **Read the profile** (`read-profile`)
+   - **Public logo URL**: leave empty (Claude adds it later).
+   - **Webhook URL**: leave empty.
+   - Tick **I agree to the Hevy API Developer Terms**.
+3. Click **Create app**.
+4. The next screen shows **Client ID** and **Client secret**. The secret is shown **only once**: click **Copy** next to it and go straight to step 4 below before closing the page. If you lose it, use **Rotate client secret** on the app page to get a new one.
+
+</details>
+
+## 4. Where the client ID and secret go
+Local copy DONE 12/23/2026: the secret was rotated and written from the clipboard into `.dev.vars` (43 chars, mode 600, gitignored). The client ID is in PROGRESS.md. Remaining: Claude sends the secret to Cloudflare from `.dev.vars` after the first deploy (`wrangler secret put`), so the dashboard steps below are only a fallback.
+ (about 3 min)
+- **Client ID**: this one is not secret. Paste it to Claude in the chat. It goes in `wrangler.toml` in the repo.
+- **Client secret**, local copy for testing:
+  1. In Finder, open `Side-Hustles/04-hevy-labs/funny/`.
+  2. Create a plain text file named exactly `.dev.vars` (TextEdit: Format > Make Plain Text, and save without a `.txt` ending).
+  3. Put this single line in it and save:
+     `HEVY_CLIENT_SECRET=paste-the-secret-here`
+  4. The file is already in `.gitignore`, so it is never committed. Claude will not open it.
+- **Client secret**, production copy (do this when Claude says the first deploy is done in phase 1):
+  1. Open https://dash.cloudflare.com, then **Workers & Pages** and the **gym-hr** worker.
+  2. Open **Settings**, then **Variables and Secrets**, then **Add**.
+  3. Type: **Secret**. Variable name: `HEVY_CLIENT_SECRET`. Value: the secret. Click **Deploy** (or **Save**).
+  4. Tell Claude it is done.
+- Optionally also save the secret in your password manager.
+
+## 5. Later, after phase 1 (Claude will tell you): apply for integration review
+The app works for up to 10 Hevy accounts without review. Judges and friends will go over that, and Hevy says review takes 5-7 days.
+On the app page in developers.hevy.com/apps, click **Apply for review**. Claude will write every answer for you in this file before then (name, email, two-sentence description, demo URL, privacy policy URL, the **Include my app in Hevy Labs** box, and the **I am not building a clone** box).
