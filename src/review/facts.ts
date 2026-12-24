@@ -12,10 +12,12 @@ export interface ApiSet {
   reps?: number | null;
   distance_meters?: number | null;
   duration_seconds?: number | null;
+  rpe?: number | null;
 }
 export interface ApiExercise {
   title?: string;
   exercise_template_id?: string;
+  superset_id?: number | null;
   sets?: ApiSet[];
 }
 export interface ApiWorkout {
@@ -23,6 +25,7 @@ export interface ApiWorkout {
   title?: string | null;
   start_time: string;
   end_time?: string | null;
+  routine_id?: string | null;
   exercises?: ApiExercise[];
 }
 export interface ApiTemplate {
@@ -39,12 +42,14 @@ export interface WorkSet {
   reps: number;
   seconds: number;
   meters: number;
+  rpe: number; // 0 = not logged
 }
 export interface Exercise {
   id: string;
   title: string;
   muscle: MuscleGroup;
   type: string;
+  superset: number | null;
   sets: WorkSet[];
 }
 export interface Workout {
@@ -52,6 +57,7 @@ export interface Workout {
   title: string;
   start: number; // epoch ms
   minutes: number;
+  routineId: string | null;
   exercises: Exercise[];
 }
 
@@ -100,16 +106,18 @@ export function normalize(workouts: ApiWorkout[], templates: ApiTemplate[]): Wor
         title: e.title ?? t?.title ?? "Unknown exercise",
         muscle,
         type: t?.type ?? "weight_reps",
+        superset: typeof e.superset_id === "number" && Number.isFinite(e.superset_id) ? e.superset_id : null,
         sets: (e.sets ?? []).map((s) => ({
           kind: (SET_KINDS.has(s.type ?? "") ? s.type : "normal") as WorkSet["kind"],
           kg: num(s.weight_kg),
           reps: num(s.reps),
           seconds: num(s.duration_seconds),
           meters: num(s.distance_meters),
+          rpe: num(s.rpe) <= 10 ? num(s.rpe) : 0,
         })),
       };
     });
-    out.push({ id: w.id, title: (w.title ?? "").trim(), start, minutes, exercises });
+    out.push({ id: w.id, title: (w.title ?? "").trim(), start, minutes, routineId: w.routine_id || null, exercises });
   }
   // Never trust API order.
   return out.sort((a, b) => a.start - b.start);
@@ -165,6 +173,14 @@ export interface Facts {
   defaultTitleShare: number; // 0..1 of this period's sessions
   commonDefaultTitle: string | null;
   cardioOnlySessions: number;
+  avgRpe: number | null; // null when fewer than 5 working sets have an RPE
+  rpeMaxSets: number; // working sets logged at RPE 10
+  supersetSessions: number; // sessions with 2+ exercises sharing a superset group
+  topRoutine: { share: number; sessions: number } | null; // most-used routine this period
+  mondaySessions: number;
+  fridaySessions: number;
+  distinctExercises: number;
+  exercisesPerSession: number;
   // all-time patterns
   weekStreak: number; // consecutive 7-day blocks with a workout, ending now
   gapBeforePeriodDays: number | null; // days between the last workout before the period and the first in it
@@ -283,6 +299,21 @@ export function computeFacts(all: Workout[], period: PeriodKind, now: number): F
   const timedSets = timed.reduce((a, w) => a + w.exercises.reduce((b, e) => b + e.sets.length, 0), 0);
   const minutesPerSet = timedSets >= 5 ? timed.reduce((a, w) => a + w.minutes, 0) / timedSets : null;
 
+  // Effort, structure, variety
+  const rpes = inPeriod.flatMap((w) => w.exercises.flatMap((e) => e.sets.filter((s) => isWorking(s) && s.rpe > 0).map((s) => s.rpe)));
+  const avgRpe = rpes.length >= 5 ? rpes.reduce((a, b) => a + b, 0) / rpes.length : null;
+  const rpeMaxSets = rpes.filter((r) => r >= 10).length;
+  const supersetSessions = inPeriod.filter((w) => {
+    const groups = new Map<number, number>();
+    for (const e of w.exercises) if (e.superset !== null) groups.set(e.superset, (groups.get(e.superset) ?? 0) + 1);
+    return [...groups.values()].some((n) => n >= 2);
+  }).length;
+  const routineCount = new Map<string, number>();
+  for (const w of inPeriod) if (w.routineId) routineCount.set(w.routineId, (routineCount.get(w.routineId) ?? 0) + 1);
+  const topRoutineN = Math.max(0, ...routineCount.values());
+  const distinctExercises = new Set(inPeriod.flatMap((w) => w.exercises.map((e) => e.id))).size;
+  const exercisesPerSession = inPeriod.length ? inPeriod.reduce((a, w) => a + w.exercises.length, 0) / inPeriod.length : 0;
+
   // Streak of 7-day blocks ending now
   let weekStreak = 0;
   for (let k = 0; ; k++) {
@@ -333,6 +364,14 @@ export function computeFacts(all: Workout[], period: PeriodKind, now: number): F
     defaultTitleShare: inPeriod.length ? defaults.length / inPeriod.length : 0,
     commonDefaultTitle,
     cardioOnlySessions,
+    avgRpe,
+    rpeMaxSets,
+    supersetSessions,
+    topRoutine: topRoutineN > 0 ? { share: topRoutineN / inPeriod.length, sessions: topRoutineN } : null,
+    mondaySessions: inPeriod.filter((w) => local(w.start).getDay() === 1).length,
+    fridaySessions: inPeriod.filter((w) => local(w.start).getDay() === 5).length,
+    distinctExercises,
+    exercisesPerSession,
     weekStreak,
     gapBeforePeriodDays,
     ghosted: ghost ? { title: ghost.title, sessions: ghost.sessions, daysSince: Math.floor((now - ghost.last) / DAY) } : null,

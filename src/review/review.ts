@@ -331,10 +331,14 @@ function managerComments(f: Facts, unit: Unit, pick: Pick, period: string, statu
       add(100, "noshow-last", [
         `Your last recorded meeting was ${plural(days, "day")} ago. Your locker has started a support group.`,
         `It has been ${plural(days, "day")} since your last session. The squat rack asked if you had left the company.`,
+        `No sign of you for ${plural(days, "day")}. Your access badge has been quietly reassigned to an intern.`,
       ]);
     }
     if (f.weekStreak === 0 && f.totalWorkouts > 20) {
-      add(60, "noshow-vet", [`With ${plural(f.totalWorkouts, "workout")} on file, you are too senior to ghost us like this.`]);
+      add(60, "noshow-vet", [
+        `With ${plural(f.totalWorkouts, "workout")} on file, you are too senior to ghost us like this.`,
+        `${plural(f.totalWorkouts, "workout")} on record and none this ${period}. Even the coffee machine has asked about you.`,
+      ]);
     }
   }
 
@@ -346,44 +350,68 @@ function managerComments(f: Facts, unit: Unit, pick: Pick, period: string, statu
           ? "Facilities (Legs) has never been invited to a meeting. HR has confirmed that you do, in fact, have legs."
           : `Facilities (Legs) has not been contacted in ${plural(legs.daysSince, "day")}. They are still holding the building up, unpaid.`,
         "Zero leg sets this period. Excluding an entire department from every meeting is a policy violation.",
+        `Not one leg set this ${period}. Facilities keeps the whole building standing and would appreciate a thank-you.`,
       ]);
     } else if (legs.share < EXPECTED_SHARE.legs * 0.5) {
       add(70, "legs-low", [
         `Legs received ${pct(legs.share)} of your workload. The other ${pct(1 - legs.share)} was shared between departments that are visible in a T-shirt.`,
         `Facilities (Legs) got ${plural(legs.sets, "set")} this ${period}. They have asked HR whether this is personal.`,
+        `Only ${pct(legs.share)} of sets went to Legs. Facilities filed a ticket, and you marked it low priority.`,
       ]);
     }
     if (chest.share > 0.3) {
       add(75, "chest-fav", [
         `Chest received ${pct(chest.share)} of all working sets. HR has opened an inquiry into favoritism.`,
         `${pct(chest.share)} of your effort went to Sales (Chest). Sales is thrilled. Everyone else is drafting an anonymous letter.`,
+        `Sales (Chest) closed ${plural(chest.sets, "set")} this ${period}. Leadership worries the rest of the org chart is decorative.`,
       ]);
     }
     if (arms.share > 0.3) {
       add(72, "arms-fav", [
         `Marketing (Arms) took ${pct(arms.share)} of your workload. Great for the brand, less so for operations.`,
         `${pct(arms.share)} of all sets were arms. HR understands. HR has also seen the mirror selfies.`,
+        `Arms got ${pct(arms.share)} of the budget. Strong branding, questionable infrastructure.`,
       ]);
     }
     if (core.sets === 0) {
-      add(40, "core-zero", ["Compliance (Core) was not consulted once. Compliance is used to this, and is quietly documenting everything."]);
+      add(40, "core-zero", [
+        "Compliance (Core) was not consulted once. Compliance is used to this, and is quietly documenting everything.",
+        "Zero core sets. Nobody ever invites Compliance to anything, and Compliance remembers every time.",
+      ]);
     }
   }
 
   // Attendance and output
   if (b && b.sessions > 0 && c.sessions > 0) {
     const r = c.sessions / b.sessions;
-    if (r >= 1.3) add(65, "att-up", [`Attendance is up ${pct(r - 1)} on your ${f.period === "week" ? "4-week average" : "previous 30 days"}. Please don't make it weird.`, `You showed up ${pct(r - 1)} more than usual. Your manager has noticed and is slightly scared.`]);
-    else if (r <= 0.6) add(68, "att-down", [`Attendance is down ${pct(1 - r)}. HR has sent a calendar invite titled "Quick sync about the gym".`, `Down to ${plural(c.sessions, "session")} from about ${one(b.sessions)}. We hope everything is fine at home.`]);
+    if (r >= 1.3) {
+      add(65, "att-up", [
+        `Attendance is up ${pct(r - 1)} on your ${f.period === "week" ? "4-week average" : "previous 30 days"}. Please don't make it weird.`,
+        `You showed up ${pct(r - 1)} more than usual. Your manager has noticed and is slightly scared.`,
+        `${plural(c.sessions, "session")}, well above your usual ${one(b.sessions)}. HR is checking you have not been replaced by a more motivated twin.`,
+      ]);
+    } else if (r <= 0.6) {
+      add(68, "att-down", [
+        `Attendance is down ${pct(1 - r)}. HR has sent a calendar invite titled "Quick sync about the gym".`,
+        `Down to ${plural(c.sessions, "session")} from about ${one(b.sessions)}. We hope everything is fine at home.`,
+        `Attendance fell to ${plural(c.sessions, "session")}. Your gym bag has been handed in to lost and found.`,
+      ]);
+    }
   }
   if (b && b.volumeKg > 0 && c.volumeKg > 0) {
     const r = c.volumeKg / b.volumeKg;
-    if (r >= 1.25) add(55, "vol-up", [`Output is up ${pct(r - 1)}. You moved ${weight(c.volumeKg, unit)}, which is about ${int(c.volumeKg / 15)} office chairs at ${weight(15, unit)} each. Facilities wants them back.`]);
+    if (r >= 1.25) {
+      add(55, "vol-up", [
+        `Output is up ${pct(r - 1)}. You moved ${weight(c.volumeKg, unit)}, which is about ${int(c.volumeKg / 15)} office chairs at ${weight(15, unit)} each. Facilities wants them back.`,
+        `Output is up ${pct(r - 1)}. Finance has asked where all this extra weight came from and whether it was in the budget.`,
+      ]);
+    }
   }
   if (c.volumeKg >= 10_000) {
     add(35, "vol-fun", [
       `Total output: ${weight(c.volumeKg, unit)}, roughly ${int(c.volumeKg / 19)} full water-cooler jugs (${weight(19, unit)} each). Hydration has never been this heavy.`,
       `You lifted ${weight(c.volumeKg, unit)} this ${period}, about ${int(c.volumeKg / 100)} office photocopiers at ${weight(100, unit)} each. None of them work either.`,
+      `${weight(c.volumeKg, unit)} moved this ${period}: about ${int(c.volumeKg / 60)} full filing cabinets (${weight(60, unit)} each), most of them about you.`,
     ]);
   }
 
@@ -395,10 +423,20 @@ function managerComments(f: Facts, unit: Unit, pick: Pick, period: string, statu
     add(80 + f.prs.length, "pr", [
       `New personal record on ${pr.exercise}: ${val}, up from ${prev}. Your manager has already described it as a team effort.`,
       `${pr.exercise} hit ${val}, beating your previous best of ${prev}. HR has added it to your file and to the company newsletter nobody reads.`,
+      `${pr.exercise}: ${val}, a new best (previous: ${prev}). HR would like to schedule a celebration meeting that could have been an email.`,
     ]);
-    if (f.prs.length >= 3) add(60, "pr-many", [`${plural(f.prs.length, "personal record")} this ${period}. At this rate, HR will need a bigger filing cabinet.`]);
+    if (f.prs.length >= 3) {
+      add(60, "pr-many", [
+        `${plural(f.prs.length, "personal record")} this ${period}. At this rate, HR will need a bigger filing cabinet.`,
+        `${plural(f.prs.length, "personal record")} this ${period}. HR ran out of gold stars and is now using yellow sticky notes.`,
+      ]);
+    }
   } else if (b && c.sessions >= 2) {
-    add(30, "pr-none", ["No new records this period, but you kept the lights on. Keeping the lights on is a valid career.", "Nothing shipped this period. Consistency without results is also known as middle management."]);
+    add(30, "pr-none", [
+      "No new records this period, but you kept the lights on. Keeping the lights on is a valid career.",
+      "Nothing shipped this period. Consistency without results is also known as middle management.",
+      "No personal records this period. Your file says \"reliable\", which in HR language is a hug.",
+    ]);
   }
 
   // Time management
@@ -406,12 +444,70 @@ function managerComments(f: Facts, unit: Unit, pick: Pick, period: string, statu
     add(66, "breaks", [
       `At ${one(f.minutesPerSet)} minutes per set, your breaks now outlast your meetings. Legal says that is technically lunch.`,
       `Average of ${one(f.minutesPerSet)} minutes per set. HR suspects at least part of that was spent on your phone, reviewing other people's performance.`,
+      `${one(f.minutesPerSet)} minutes per set. Your rest periods have been reclassified as part-time employment.`,
     ]);
   }
   if (f.longestMinutes >= 120) {
-    add(50, "long", [`Your longest meeting ran ${plural(f.longestMinutes, "minute")}. Nothing productive has ever happened after minute 90 of a meeting.`]);
+    add(50, "long", [
+      `Your longest meeting ran ${plural(f.longestMinutes, "minute")}. Nothing productive has ever happened after minute 90 of a meeting.`,
+      `One session lasted ${plural(f.longestMinutes, "minute")}. HR asks that future sessions come with an agenda and a hard stop.`,
+    ]);
   } else if (c.sessions >= 2 && c.minutes / c.sessions < 30 && c.minutes > 0) {
-    add(45, "short", [`Average meeting length: ${plural(c.minutes / c.sessions, "minute")}. Either very efficient or you left before the agenda.`]);
+    add(45, "short", [
+      `Average meeting length: ${plural(c.minutes / c.sessions, "minute")}. Either very efficient or you left before the agenda.`,
+      `Sessions averaged ${plural(c.minutes / c.sessions, "minute")}. Short, focused and slightly suspicious.`,
+    ]);
+  }
+
+  // Effort (RPE)
+  if (f.avgRpe !== null && f.avgRpe >= 9) {
+    add(57, "rpe-high", [
+      `Average RPE of ${one(f.avgRpe)}. HR asks that you stop rating every meeting as a crisis.`,
+      `You rated your own effort ${one(f.avgRpe)} out of 10 on average. HR has never seen a self-assessment this dramatic.`,
+    ]);
+  } else if (f.avgRpe !== null && f.avgRpe <= 6.5) {
+    add(54, "rpe-low", [
+      `Average RPE of ${one(f.avgRpe)}. Comfortable. HR loves comfortable. Your muscles have filed a complaint about it.`,
+      `Self-rated effort: ${one(f.avgRpe)} out of 10. Refreshingly honest. Concerningly relaxed.`,
+    ]);
+  }
+  if (f.rpeMaxSets >= 3) {
+    add(53, "rpe-max", [
+      `${plural(f.rpeMaxSets, "set")} logged at RPE 10. HR has quietly checked where the defibrillator is.`,
+      `${plural(f.rpeMaxSets, "set")} at maximum effort. Leadership loves passion, and Legal has asked for a waiver.`,
+    ]);
+  }
+
+  // Structure and variety
+  if (f.supersetSessions >= 2) {
+    add(47, "superset", [
+      `Supersets in ${plural(f.supersetSessions, "session")}. Back-to-back meetings with no break: very startup of you.`,
+      `You paired exercises in ${plural(f.supersetSessions, "session")}. HR runs a whole training on why multitasking does not work. You skipped it.`,
+    ]);
+  }
+  if (f.topRoutine && c.sessions >= 3 && f.topRoutine.share >= 0.8) {
+    add(59, "routine", [
+      `The same routine in ${pct(f.topRoutine.share)} of sessions. Reliable, predictable and impossible to surprise.`,
+      `You ran the same routine ${plural(f.topRoutine.sessions, "time")} this ${period}. HR has recommended you for a job in process automation.`,
+    ]);
+  }
+  const manyExercises = f.period === "week" ? 15 : 30;
+  if (f.distinctExercises >= manyExercises) {
+    add(43, "variety-high", [
+      `${int(f.distinctExercises)} different exercises this ${period}. HR cannot tell if this is curiosity or fear of commitment.`,
+      `You tried ${int(f.distinctExercises)} different exercises. That is not a program, that is a job fair.`,
+    ]);
+  } else if (c.sessions >= 3 && f.distinctExercises > 0 && f.distinctExercises <= 3) {
+    add(49, "variety-low", [
+      `Only ${plural(f.distinctExercises, "exercise")} all ${period}. Specialization is a career path, technically.`,
+      `${plural(f.distinctExercises, "exercise")}, on repeat. HR admires the focus and would like to introduce you to the rest of the gym.`,
+    ]);
+  }
+  if (f.exercisesPerSession >= 8) {
+    add(41, "agenda", [
+      `An average of ${one(f.exercisesPerSession)} exercises per session. That is not an agenda, that is a conference.`,
+      `${one(f.exercisesPerSession)} exercises per meeting on average. Nobody has ever read an agenda that long.`,
+    ]);
   }
 
   // Habits
@@ -419,34 +515,107 @@ function managerComments(f: Facts, unit: Unit, pick: Pick, period: string, statu
     add(58, "titles", [
       `${pct(f.defaultTitleShare)} of your meetings were called "${f.commonDefaultTitle}". Please use more descriptive calendar invites.`,
       `"${f.commonDefaultTitle}" again. HR has seen more creative names on printer error messages.`,
+      `Workout naming: "${f.commonDefaultTitle}" for ${pct(f.defaultTitleShare)} of sessions. Marketing has offered to help, free of charge.`,
     ]);
   }
-  if (f.lateSessions >= 1) add(48, "late", [`${plural(f.lateSessions, "session")} started after 9 pm. HR does not pay overtime, and neither do your joints.`]);
-  if (f.earlySessions >= 1) add(46, "early", [`${plural(f.earlySessions, "session")} started before 7 am. The security guard has asked who you are.`]);
-  if (f.weekendSessions >= 2) add(42, "weekend", [`${plural(f.weekendSessions, "weekend session")}. Working weekends is not required, but it has been noted in your file with a small gold star.`]);
-  if (c.workingSets >= 15 && f.warmupSets === 0) add(44, "warmup", ["No warm-up sets logged. Bold. HR is legally required to call it bold."]);
-  if (f.failureSets >= 5) add(40, "failure", [`${plural(f.failureSets, "set")} logged as failure. We appreciate this level of transparency about failure.`]);
-  if (f.dropSets >= 5) add(38, "drops", [`${plural(f.dropSets, "drop set")}. HR approves of dropping things, as long as it is weight and not standards.`]);
-  if (cardio.sets === 0 && c.sessions >= 3) add(36, "nocardio", ["The Wellness Committee notes zero cardio. The stairs are right there. They have always been right there."]);
-  if (c.sessions >= 2 && f.cardioOnlySessions === c.sessions) add(64, "cardioonly", ["Every meeting this period was cardio. The weights department is asking if it did something wrong."]);
+  if (f.lateSessions >= 1) {
+    add(48, "late", [
+      `${plural(f.lateSessions, "session")} started after 9 pm. HR does not pay overtime, and neither do your joints.`,
+      `${plural(f.lateSessions, "session")} after 9 pm. The gym is not a nightclub, however good the lighting is.`,
+    ]);
+  }
+  if (f.earlySessions >= 1) {
+    add(46, "early", [
+      `${plural(f.earlySessions, "session")} started before 7 am. The security guard has asked who you are.`,
+      `${plural(f.earlySessions, "session")} before 7 am. You have now seen the cleaning crew more often than your colleagues.`,
+    ]);
+  }
+  if (f.weekendSessions >= 2) {
+    add(42, "weekend", [
+      `${plural(f.weekendSessions, "weekend session")}. Working weekends is not required, but it has been noted in your file with a small gold star.`,
+      `${plural(f.weekendSessions, "weekend session")}. HR legally cannot ask you to do this, which makes it more impressive.`,
+    ]);
+  }
+  const mondays = f.period === "week" ? 1 : 3;
+  if (f.mondaySessions >= mondays && c.sessions >= 2) {
+    add(37, "monday", [
+      f.period === "week"
+        ? "You trained on Monday. HR assumes you also enjoy reply-all and the quarterly kickoff."
+        : `${plural(f.mondaySessions, "Monday session")}. You treat the start of every week like a quarterly kickoff.`,
+      f.period === "week"
+        ? "A Monday session, on time. HR suspects you are the person who books 8 am meetings."
+        : `${plural(f.mondaySessions, "Monday session")} this ${period}. HR suspects you are the person who books 8 am meetings.`,
+    ]);
+  }
+  if (f.fridaySessions >= 1 && c.sessions >= 2) {
+    add(34, "friday", [
+      f.fridaySessions === 1
+        ? "One session on a Friday, while everyone else left for drinks. HR respects it, quietly."
+        : `${plural(f.fridaySessions, "Friday session")}, while everyone else left for drinks. HR respects it, quietly.`,
+      "You trained on a Friday. HR has noted that your social calendar is fully available for team-building.",
+    ]);
+  }
+  if (c.workingSets >= 15 && f.warmupSets === 0) {
+    add(44, "warmup", [
+      "No warm-up sets logged. Bold. HR is legally required to call it bold.",
+      `${plural(c.workingSets, "working set")} and zero warm-ups. Straight into the meeting with no small talk. Efficient. Risky.`,
+    ]);
+  }
+  if (f.failureSets >= 5) {
+    add(40, "failure", [
+      `${plural(f.failureSets, "set")} logged as failure. We appreciate this level of transparency about failure.`,
+      `${plural(f.failureSets, "set")} taken to failure. In this company we call that "a learning opportunity".`,
+    ]);
+  }
+  if (f.dropSets >= 5) {
+    add(38, "drops", [
+      `${plural(f.dropSets, "drop set")}. HR approves of dropping things, as long as it is weight and not standards.`,
+      `${plural(f.dropSets, "drop set")}. Lowering expectations halfway through a meeting is a classic leadership move.`,
+    ]);
+  }
+  if (cardio.sets === 0 && c.sessions >= 3) {
+    add(36, "nocardio", [
+      "The Wellness Committee notes zero cardio. The stairs are right there. They have always been right there.",
+      "No cardio on file. The Wellness Committee has scheduled a walking meeting, and the location is a secret.",
+    ]);
+  }
+  if (c.sessions >= 2 && f.cardioOnlySessions === c.sessions) {
+    add(64, "cardioonly", [
+      "Every meeting this period was cardio. The weights department is asking if it did something wrong.",
+      "Only cardio this period. You have clearly been running from something. HR would like to know what.",
+    ]);
+  }
   if (f.topExercise && f.topExercise.sets >= 8) {
     add(52, "top", [
       `${f.topExercise.title} accounted for ${plural(f.topExercise.sets, "set")}. It has been promoted to your direct report.`,
       `Most-attended meeting: ${f.topExercise.title}, with ${plural(f.topExercise.sets, "set")}. Other exercises have started calling it "the favorite".`,
+      `${f.topExercise.title}: ${plural(f.topExercise.sets, "set")}. If it were a colleague, people would say you play favorites.`,
     ]);
   }
   if (f.ghosted) {
     add(62, "ghost", [
       `Exit interview: ${f.ghosted.title} left after ${plural(f.ghosted.sessions, "session")} together and has not been seen in ${plural(f.ghosted.daysSince, "day")}. It cited "lack of recognition".`,
       `${f.ghosted.title} has not been scheduled in ${plural(f.ghosted.daysSince, "day")}, after ${plural(f.ghosted.sessions, "session")} of loyal service. HR is preparing the farewell card.`,
+      `${f.ghosted.title}: last seen ${plural(f.ghosted.daysSince, "day")} ago, after ${plural(f.ghosted.sessions, "session")}. Its badge still works, but its parking spot is gone.`,
     ]);
   }
-  if (f.weekStreak >= 4) add(56, "streak", [`${plural(f.weekStreak, "week")} in a row with at least one session. This is starting to look like a career.`]);
+  if (f.weekStreak >= 4) {
+    add(56, "streak", [
+      `${plural(f.weekStreak, "week")} in a row with at least one session. This is starting to look like a career.`,
+      `${plural(f.weekStreak, "straight week")} of attendance. HR has started calling you "a culture fit".`,
+    ]);
+  }
   if (f.gapBeforePeriodDays !== null && f.gapBeforePeriodDays >= 21) {
-    add(85, "back", [`Welcome back after ${plural(f.gapBeforePeriodDays, "day")} away. Your desk was kept exactly as you left it, including the protein shaker.`]);
+    add(85, "back", [
+      `Welcome back after ${plural(f.gapBeforePeriodDays, "day")} away. Your desk was kept exactly as you left it, including the protein shaker.`,
+      `${plural(f.gapBeforePeriodDays, "day")} away, and you came back. HR has filed this under sabbatical, not resignation.`,
+    ]);
   }
   if (status === "probation") {
-    add(90, "prob", [`${plural(f.totalWorkouts, "workout")} on file. HR is still learning your name, but early signs are good.`]);
+    add(90, "prob", [
+      `${plural(f.totalWorkouts, "workout")} on file. HR is still learning your name, but early signs are good.`,
+      `Only ${plural(f.totalWorkouts, "workout")} on file so far. HR is filling in your paperwork in pencil, for now.`,
+    ]);
   }
 
   // Highest scores first, at most 4, no duplicate text.

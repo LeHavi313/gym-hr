@@ -19,6 +19,18 @@ function assertClean(r: Review) {
   expect(r.comments.length).toBeLessThanOrEqual(4);
   expect(r.goals).toHaveLength(3);
   expect(new Set(r.goals).size).toBe(3);
+  // No 5-word phrase repeated between the summary and the comments, or between comments.
+  const grams = (t: string) => {
+    const w = t.toLowerCase().replace(/[^a-z0-9% ]+/g, " ").split(/\s+/).filter(Boolean);
+    return new Set(w.slice(0, -4).map((_, i) => w.slice(i, i + 5).join(" ")));
+  };
+  const lines = [r.overall.summary, ...r.comments];
+  for (let i = 0; i < lines.length; i++) {
+    for (let j = i + 1; j < lines.length; j++) {
+      const gi = grams(lines[i]!);
+      for (const g of grams(lines[j]!)) expect(gi.has(g), `"${g}" repeated in:\n${lines[i]}\n${lines[j]}`).toBe(false);
+    }
+  }
   for (const line of [...r.comments, ...r.goals, r.overall.summary]) {
     expect(line.length).toBeGreaterThan(10);
     expect(line).toMatch(/[.!?"']$/);
@@ -49,7 +61,7 @@ describe("normalize", () => {
     );
     expect(ws.map((w) => w.id)).toEqual([expect.any(String), "empty", expect.any(String)]);
     expect(ws[0]!.exercises[0]!.muscle).toBe("other");
-    expect(ws[1]!.exercises[0]!.sets[0]).toEqual({ kind: "normal", kg: 0, reps: 0, seconds: 0, meters: 0 });
+    expect(ws[1]!.exercises[0]!.sets[0]).toEqual({ kind: "normal", kg: 0, reps: 0, seconds: 0, meters: 0, rpe: 0 });
     expect(ws[2]!.exercises[0]!.muscle).toBe("chest");
   });
 });
@@ -187,6 +199,68 @@ describe("randomized sweep: no account shape breaks the review", () => {
             throw new Error(`seed ${s} ${period} ${unit}: ${(e as Error).message}`);
           }
         }
+      }
+    }
+  });
+});
+
+describe("effort, structure and variety comments", () => {
+  // Hand-built API workouts with RPE, supersets and a routine id.
+  function api(daysAgo: number, opts: { rpe?: number; superset?: boolean; routine?: string; exercises?: string[]; hour?: number } = {}): ApiWorkout {
+    const start = new Date(NOW - daysAgo * DAY);
+    start.setUTCHours(opts.hour ?? 10, 0, 0, 0);
+    const ids = opts.exercises ?? ["BENCH", "ROW", "SQUAT", "PRESS"];
+    return {
+      id: `x${daysAgo}-${Math.random()}`,
+      title: "Upper",
+      routine_id: opts.routine ?? null,
+      start_time: start.toISOString(),
+      end_time: new Date(start.getTime() + 50 * 60_000).toISOString(),
+      exercises: ids.map((id, i) => ({
+        title: TEMPLATES.find((t) => t.id === id)?.title ?? id,
+        exercise_template_id: id,
+        superset_id: opts.superset && i < 2 ? 0 : null,
+        sets: Array.from({ length: 4 }, () => ({ type: "normal", weight_kg: 50, reps: 8, rpe: opts.rpe ?? null })),
+      })),
+    };
+  }
+  const history = (f: (d: number) => ApiWorkout) => [1, 3, 5, 8, 10, 12, 15, 17, 19, 22, 24, 26].map(f);
+  const all = (r: Review) => r.comments.join(" ");
+
+  it("reads RPE, ignoring sets without it and junk values", () => {
+    const facts = computeFacts(normalize(history((d) => api(d, { rpe: 9.5 })), TEMPLATES), "week", NOW);
+    expect(facts.avgRpe).toBeCloseTo(9.5);
+    const junk = computeFacts(normalize(history((d) => api(d, { rpe: 42 })), TEMPLATES), "week", NOW);
+    expect(junk.avgRpe).toBeNull();
+    const none = computeFacts(normalize(history((d) => api(d)), TEMPLATES), "week", NOW);
+    expect(none.avgRpe).toBeNull();
+    expect(none.rpeMaxSets).toBe(0);
+  });
+
+  it("counts supersets only when two exercises share a group", () => {
+    const f = computeFacts(normalize(history((d) => api(d, { superset: true })), TEMPLATES), "month", NOW);
+    expect(f.supersetSessions).toBe(f.current.sessions);
+    const lone = api(1);
+    lone.exercises![0]!.superset_id = 0;
+    expect(computeFacts(normalize([lone], TEMPLATES), "week", NOW).supersetSessions).toBe(0);
+  });
+
+  it("notices the same routine every time and low variety", () => {
+    const ws = history((d) => api(d, { routine: "r1", exercises: ["BENCH", "CURL"] }));
+    const f = computeFacts(normalize(ws, TEMPLATES), "month", NOW);
+    expect(f.topRoutine).toEqual({ share: 1, sessions: f.current.sessions });
+    expect(f.distinctExercises).toBe(2);
+    const r = review(ws, "month");
+    assertClean(r);
+  });
+
+  it("all new rules produce clean text when they fire together", () => {
+    for (const period of ["week", "month"] as const) {
+      for (const unit of ["kg", "lb"] as const) {
+        const ws = history((d) => api(d, { rpe: 10, superset: true, routine: "r1", exercises: ["BENCH", "ROW", "SQUAT", "PRESS", "CURL", "PLANK", "PULLUP", "RUN"] }));
+        const r = review(ws, period, unit);
+        assertClean(r);
+        expect(all(r)).not.toBe("");
       }
     }
   });
