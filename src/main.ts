@@ -1,5 +1,5 @@
 import { loadHistory } from "./data";
-import { HevyClient, SignedOutError, getSession, logout, type UserInfo, type WorkoutCount } from "./hevy";
+import { HevyClient, HevyError, SignedOutError, getSession, logout, type UserInfo, type WorkoutCount } from "./hevy";
 import { el, renderReview } from "./render";
 import { computeFacts, normalize, type PeriodKind } from "./review/facts";
 import { buildReview, type Review, type Unit } from "./review/review";
@@ -99,10 +99,36 @@ async function renderSignedIn(client: HevyClient): Promise<void> {
     }
   } catch (err) {
     if (err instanceof SignedOutError) return renderSignedOut("Your session ended. Please connect again.");
-    status.textContent = "HR could not reach Hevy right now. Please reload in a minute.";
-    bar.remove();
     console.error(err);
+    body.replaceChildren(errorNotice(err, () => void renderSignedIn(client)));
   }
+}
+
+function errorMessage(err: unknown): string {
+  const kind = err instanceof HevyError ? err.kind : !navigator.onLine || err instanceof TypeError ? "offline" : "server";
+  switch (kind) {
+    case "offline":
+      return "You appear to be offline. HR's fax machine needs the internet. We will retry as soon as you are back.";
+    case "rate_limited":
+      return "Hevy asked us to slow down for a moment (too many requests). HR is taking a mandatory coffee break. Try again in a minute.";
+    default:
+      return "HR could not reach Hevy right now. Nothing was lost; please try again in a minute.";
+  }
+}
+
+// One notice for every load failure, with a retry that also fires when the connection comes back.
+function errorNotice(err: unknown, retry: () => void): HTMLElement {
+  const button = el("button", { type: "button", className: "button" }, "Try again");
+  let done = false;
+  const once = () => {
+    if (done) return;
+    done = true;
+    window.removeEventListener("online", once);
+    retry();
+  };
+  button.addEventListener("click", once);
+  window.addEventListener("online", once);
+  return el("div", {}, el("p", { className: "notice", role: "alert" }, errorMessage(err)), button);
 }
 
 function showReviews(container: HTMLElement, reviews: Record<PeriodKind, Review>, avatar: string, sample = false): void {
@@ -203,8 +229,10 @@ async function start(): Promise<void> {
     const session = await getSession();
     await renderSignedIn(new HevyClient(session));
   } catch (err) {
-    if (!(err instanceof SignedOutError)) console.error(err);
-    renderSignedOut(message);
+    if (err instanceof SignedOutError) return renderSignedOut(message);
+    console.error(err);
+    // Could not even ask our Worker for a session: offline, or a hiccup. Don't pretend the user is signed out.
+    app.replaceChildren(errorNotice(err, () => void start()));
   }
 }
 
