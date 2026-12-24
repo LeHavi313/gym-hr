@@ -1,6 +1,6 @@
 # PROGRESS - funny (Funniest Idea entry)
 
-Last updated: 12/24/2026. Current phase: **2 Core feature done 12/24/2026** (Javi opened his live review: "seems pretty good"). Next: **3 Polish**. Hevy integration review in progress since 12/24/2026.
+Last updated: 12/24/2026. Current phase: **3 Polish done 12/24/2026** (all six items live). Next: **4 Submission pack**. Hevy integration review in progress since 12/24/2026.
 
 ## Concept: Gym HR (working name)
 Your body's HR department, a companion app for Hevy. It turns your real Hevy training into a deadpan corporate **performance review**, written in templates and plain code, with no AI.
@@ -31,7 +31,7 @@ Not in scope unless time remains: webhook auto-refresh, yearly review, LLM text,
 - Tokens (plan, confirm in phase 1): refresh token in an HttpOnly Secure cookie set by the Worker, access token in memory only. No database and no training data stored server side.
 - Tests: Vitest on the review engine (pure functions: workouts to facts to text), run on fixtures plus synthetic edge cases (0, 1, 3 workouts, lbs, cardio-only, duration-only sets, custom exercises).
 - No LLM (decided 12/23/2026): zero cost, no Hevy AI approval, nothing extra to disclose.
-- Share image: client-side PNG plus the Web Share API, with a download fallback. Library chosen in phase 2.
+- Share image: client-side PNG drawn on a canvas by our own code (no library, decided 12/24/2026), Web Share API with a file, download fallback.
 
 ## OAuth scopes (minimum)
 | Scope | Why |
@@ -93,14 +93,24 @@ Redirect URIs: `https://gym-hr.lehavi313.workers.dev/callback` and `http://local
 - Weights shown in the user's unit (`/v1/user/info` weight_unit, lbs to "lb"). Funny equivalents (office chairs 15 kg, water jugs 19 kg, photocopiers 100 kg) also convert.
 - Tests: 30 pass (`npm run check`), including a seeded random sweep: 400 histories x 2 periods x 2 units, asserting no NaN/undefined/Infinity, at most 4 comments, exactly 3 unique goals, and sentences that end properly. Vitest runs with TZ=UTC.
 
-## Next: phase 3 (Polish), in this order
-1. **Shareable PNG** of the review (the core of Funniest Idea plus Community Choice): render client side, Web Share API with a file on mobile, download fallback, optional "hide my username" toggle. The avatar comes from Hevy's CloudFront and may lack CORS: test it, and fall back to initials if the canvas is tainted. Add a footer line on the image: "gym-hr.lehavi313.workers.dev · not affiliated with Hevy".
-2. **Load time**: measure with Javi's 471 workouts. Cache normalized history in IndexedDB or localStorage on the device and update incrementally with `/v1/workouts/events?since=`. If caching, update the privacy page ("stored only on your device; Sign out clears it") and clear it in logout.
-3. **Empty state for judges**: the onboarding screen plus a clearly labeled **sample review** (fictional employee from synthetic data) so an empty account still sees the joke. Probation state copy check.
-4. **Comment bank**: grow from about 45 lines to 80+ (more variants per rule, new rules such as RPE, supersets, same routine every time, Monday/Friday patterns, exercise count variety). Avoid repeating a phrase between summary and comments.
-5. **Mobile layout pass** at 375 px: KPI table, department rows, stamp. Then a logo and favicon (simple SVG, no Hevy logo), plus OG meta tags for link previews.
-6. Error states: Hevy 429 (no Retry-After: back off and retry), offline, partial page failures.
-Then phase 4 (submission pack) per ../CLAUDE.md.
+## Phase 3 log (12/24/2026)
+All six items deployed to the live URL as each was finished (Hevy is reviewing the app now).
+1. [x] **Shareable PNG** (`src/share.ts`): the card is drawn on a canvas (1080 px wide, 1350-1920 tall): header, employee file, stamp, KPIs, up to 2 comments, award if it fits, footer "gym-hr.lehavi313.workers.dev" + "Independent app, not affiliated with Hevy". Rendered ahead of the tap (iOS only opens the share sheet inside the tap). "Hide my name and photo" shows "[Redacted]" and "?". Avatar: Hevy's CloudFront has no usable CORS, so the Worker serves the user's own photo at `GET /api/avatar` from the URL in their user cookie, only from `*.cloudfront.net` / hevy hosts, image types only, max 2 MB, no edge caching (privacy page updated). Javi tested 12/24/2026 on Android: share works, his photo shows.
+2. [x] **Load time**: Javi measured about 2 s for 471 workouts. **Decision 12/24/2026: no IndexedDB cache** (not worth the privacy and invalidation cost). Revisit only if a tester with 2,000+ workouts complains.
+3. [x] **Sample review** (`src/sample.ts`): fictional "Pat Sample (fictional)", 16 weeks of synthetic chest-and-arms training through the same engine, dated relative to today. Shown on the landing page ("See a sample review first"), at **`/?sample`** (demo link for judges and the submission form), and on the empty-account onboarding screen. Red "SAMPLE" banner and watermark; no share panel on the sample. Probation footnote: "full ratings start at 5 workouts on file (you have N)".
+4. [x] **Comment bank** 47 to about 100 lines: every rule has 2-3 variants; new rules for RPE (high, low, RPE 10 sets), supersets, same routine, exercise variety (high, low), long agendas, Monday and Friday sessions. New facts: `avgRpe`, `rpeMaxSets`, `supersetSessions` (2+ exercises sharing a `superset_id`), `topRoutine` (`routine_id`), weekday counts, `distinctExercises`, `exercisesPerSession`. Test: no 5-word phrase repeated between the summary and the comments in 1,600 random reviews.
+5. [x] **Mobile at 375 px**: KPI rows stack (name + rating, then result), smaller stamp and avatar, brand row wraps. Favicon (`public/favicon.svg`, red "HR" stamp, no Hevy logo), `apple-touch-icon.png`, OG/Twitter tags with `public/og.png` (1200x630).
+6. [x] **Errors**: `HevyClient` retries 429, 5xx and dropped connections 4 times with backoff (about 1, 2, 4, 8 s; uses Retry-After if Hevy ever sends one). Notices for offline / rate limited / other, with "Try again" that also fires on the `online` event. A failed `/api/session` (offline) no longer shows the signed-out page.
+- Tests: 48 pass (`npm run check`): Worker 19 (incl. avatar allowlist), review 18, card layout 6 (300 random accounts x 2 periods x 2 units, all text inside the card and above the footer), sample 1, client retries 4.
+- Visual checks without Javi's phone: headless Chrome. Card: `npx vite`, then `/dev/card.html?seed=17&period=week&anon=1`. Page at a true 375 px: Chrome's headless window cannot be narrower than about 500 px, so load the page inside a 375 px iframe (harness in `README.md`). Javi can also use Chrome DevTools device mode (Cmd+Opt+I, Cmd+Shift+M, iPhone SE).
+- Not done, still wanted before 01/09/2027: Javi + about 4 friends test on their own accounts (TODO-JAVI step 7).
+
+## Next: phase 4 (Submission pack), in this order
+1. README for judges: what it is, how to try it (connect, or `/?sample`), privacy summary, tech, the "no AI" note.
+2. Privacy note re-read against the final feature set.
+3. Testing instructions for judges with an empty account (point at `/?sample` and the onboarding screen).
+4. 3 screenshots: Weekly 1:1 on mobile, the share PNG, the sample/onboarding state (headless Chrome, sample data, no personal data).
+5. SUBMISSION.md with every form answer. Check the app name "Gym HR" for trademarks first (open question).
 
 ## Open questions
 - Final app name (working name "Gym HR"; check it is not someone's trademark before phase 4).

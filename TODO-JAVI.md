@@ -69,3 +69,15 @@ Removes the 10-account limit. Hevy says it takes 5-7 days.
 
 ## 6. Watch for Hevy's review email (no action until it arrives)
 Hevy replies from `developers@hevyapp.com` within 5-7 days (expected by about 12/31/2026). Check spam too. When it arrives, paste or screenshot it to Claude: it is an approval, questions, or feedback.
+
+## 7. Friends test (before 01/09/2027, about 5 minutes of your time)
+Send this to the 4 friends on Hevy (WhatsApp is fine):
+> I made a silly companion app for Hevy that writes you a corporate performance review from your workouts. Read-only, takes 10 seconds: https://gym-hr.lehavi313.workers.dev . Tell me the line that made you laugh and anything that looks broken.
+
+The app is limited to 10 connected accounts until Hevy approves it, so 4 friends plus you fit. Paste their replies (or screenshots) to Claude.
+
+## 8. Optional: app logo in the Hevy portal
+Only if the app page at https://developers.hevy.com/apps lets you edit it while "In review". Do not withdraw the review application to do this.
+1. Open the app **Gym HR (companion for Hevy)**, then edit.
+2. **Public logo URL**: `https://gym-hr.lehavi313.workers.dev/apple-touch-icon.png`
+3. Save. If there is no edit option, skip this; it is not required.
