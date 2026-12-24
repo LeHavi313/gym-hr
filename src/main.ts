@@ -3,6 +3,7 @@ import { HevyClient, SignedOutError, getSession, logout, type UserInfo, type Wor
 import { el, renderReview } from "./render";
 import { computeFacts, normalize, type PeriodKind } from "./review/facts";
 import { buildReview, type Review, type Unit } from "./review/review";
+import { sampleReviews } from "./sample";
 import { cardFileName, download, loadAvatar, renderCardPng, shareOrDownload } from "./share";
 
 const app = document.getElementById("app")!;
@@ -29,7 +30,35 @@ function renderSignedOut(message: string | null): void {
     ...(message ? [el("p", { className: "notice", role: "alert" }, message)] : []),
     el("a", { className: "button", href: "/login" }, "Connect with Hevy"),
     el("p", { className: "muted small" }, "Read-only. Gym HR reads your workouts, exercise list and unit setting. It never writes to your Hevy account."),
+    sampleLink("See a sample review first"),
   );
+  if (new URLSearchParams(location.search).has("sample")) showSample(app, true);
+}
+
+// The sample is reachable signed out (landing page, /?sample) and signed in with an empty account.
+function sampleLink(label: string): HTMLElement {
+  const b = el("button", { type: "button", className: "link" }, label);
+  b.addEventListener("click", () => {
+    history.replaceState(null, "", "/?sample");
+    showSample(app, !document.querySelector(".toolbar"));
+  });
+  return el("p", {}, b);
+}
+
+function showSample(parent: HTMLElement, signedOut: boolean): void {
+  document.getElementById("sample")?.remove();
+  const box = el(
+    "section",
+    { id: "sample", className: "sample" },
+    el("h2", { className: "sample__title" }, "Sample review"),
+    el("p", { className: "muted small" }, "This is what HR sends a fictional employee. Your own review uses your real Hevy workouts."),
+  );
+  const reviews = el("div", {});
+  box.append(reviews);
+  if (signedOut) box.append(el("a", { className: "button", href: "/login" }, "Get my own review"));
+  parent.append(box);
+  showReviews(reviews, sampleReviews(), "", true);
+  box.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 async function renderSignedIn(client: HevyClient): Promise<void> {
@@ -64,6 +93,10 @@ async function renderSignedIn(client: HevyClient): Promise<void> {
       month: buildReview({ facts: computeFacts(all, "month", now), unit, user }),
     };
     showReviews(body, reviews, profile_pic);
+    if (reviews.week.status === "onboarding") {
+      body.append(sampleLink("Your file is empty. See a sample review of a fictional employee"));
+      if (new URLSearchParams(location.search).has("sample")) showSample(body, false);
+    }
   } catch (err) {
     if (err instanceof SignedOutError) return renderSignedOut("Your session ended. Please connect again.");
     status.textContent = "HR could not reach Hevy right now. Please reload in a minute.";
@@ -72,7 +105,7 @@ async function renderSignedIn(client: HevyClient): Promise<void> {
   }
 }
 
-function showReviews(container: HTMLElement, reviews: Record<PeriodKind, Review>, avatar: string): void {
+function showReviews(container: HTMLElement, reviews: Record<PeriodKind, Review>, avatar: string, sample = false): void {
   let current: PeriodKind = "week";
   const tabs = el("div", { className: "tabs", role: "tablist" });
   const view = el("div", {});
@@ -85,13 +118,13 @@ function showReviews(container: HTMLElement, reviews: Record<PeriodKind, Review>
     return [k, b] as const;
   });
   tabs.append(...buttons.map(([, b]) => b));
-  const share = sharePanel(() => reviews[current], Boolean(avatar));
+  const share = sample ? null : sharePanel(() => reviews[current], Boolean(avatar));
   const draw = () => {
     for (const [k, b] of buttons) b.setAttribute("aria-selected", String(k === current));
-    view.replaceChildren(renderReview(reviews[current], avatar));
-    share.refresh();
+    view.replaceChildren(renderReview(reviews[current], avatar, sample));
+    share?.refresh();
   };
-  container.replaceChildren(tabs, view, share.node);
+  container.replaceChildren(tabs, view, ...(share ? [share.node] : []));
   draw();
 }
 

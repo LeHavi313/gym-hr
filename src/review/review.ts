@@ -245,6 +245,7 @@ export function buildReview({ facts: f, unit, user }: ReviewInput): Review {
     award,
     goals,
     footnote:
+      (status === "probation" ? `Probation: full ratings start at 5 workouts on file (you have ${f.totalWorkouts}). ` : "") +
       "Comparisons use your own Hevy history. Department targets are a simple balanced-program yardstick, not medical advice. Warm-up sets are excluded from workload.",
   };
 }

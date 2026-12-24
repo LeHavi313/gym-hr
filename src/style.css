@@ -89,3 +89,10 @@ h1 { font-family: Georgia, "Times New Roman", serif; font-size: 2.4rem; margin: 
 .share__actions .button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 .share__details summary { cursor: pointer; color: var(--accent); font-size: 0.9rem; margin-top: 6px; }
 .share__preview { display: block; width: 100%; max-width: 360px; margin-top: 10px; border: 1px solid var(--line); border-radius: 4px; }
+
+/* ---------- sample ---------- */
+.sample { margin-top: 32px; padding-top: 20px; border-top: 2px dashed var(--line); }
+.sample__title { font-family: Georgia, serif; margin: 0 0 4px; }
+.doc--sample { position: relative; overflow: hidden; }
+.doc__sample { margin: -8px 0 14px; padding: 6px 10px; background: #fbe4e2; color: var(--stamp); font-weight: 700; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; border-radius: 4px; text-align: center; }
+.doc--sample::after { content: "SAMPLE"; position: absolute; top: 38%; left: 50%; transform: translate(-50%, -50%) rotate(-24deg); font-size: 6rem; font-weight: 900; color: rgba(179, 38, 30, 0.07); pointer-events: none; letter-spacing: 0.1em; }

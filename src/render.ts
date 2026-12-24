@@ -16,7 +16,7 @@ export function el<K extends keyof HTMLElementTagNameMap>(
 
 const badge = (label: string, code: RatingCode) => el("span", { className: `rating rating--${code}` }, label);
 
-export function renderReview(r: Review, avatarUrl: string): HTMLElement {
+export function renderReview(r: Review, avatarUrl: string, sample = false): HTMLElement {
   const avatar = avatarUrl
     ? el("img", { className: "avatar", src: avatarUrl, alt: "", width: 64, height: 64 })
     : el("div", { className: "avatar" });
@@ -106,7 +106,8 @@ export function renderReview(r: Review, avatarUrl: string): HTMLElement {
 
   return el(
     "article",
-    { className: "doc" },
+    { className: sample ? "doc doc--sample" : "doc" },
+    sample && el("p", { className: "doc__sample", role: "note" }, "Sample review · Pat is a fictional employee with made-up workouts"),
     header,
     file,
     overall,
